@@ -23,7 +23,7 @@ export async function saveMenu(input: {
   name: string;
   price: number;
   categoryId: number;
-}): Promise<Result> {
+}): Promise<Result & { id?: number }> {
   await requireAdmin();
 
   const name = input.name.trim();
@@ -36,27 +36,36 @@ export async function saveMenu(input: {
   });
   if (!category) return { error: "Pilih kategori terlebih dahulu" };
 
+  let id: number;
   if (input.id) {
     await prisma.menu.update({
       where: { id: input.id },
       data: { name, price: input.price, categoryId: input.categoryId },
+      select: { id: true },
     });
+    id = input.id;
   } else {
-    await prisma.menu.create({
+    const created = await prisma.menu.create({
       data: { name, price: input.price, categoryId: input.categoryId },
+      select: { id: true },
     });
+    id = created.id;
   }
   refresh();
-  return {};
+  return { id };
 }
 
 export async function toggleAvailable(id: number): Promise<void> {
   await requireAdmin();
-  const menu = await prisma.menu.findUnique({ where: { id } });
+  const menu = await prisma.menu.findUnique({
+    where: { id },
+    select: { available: true },
+  });
   if (!menu) return;
   await prisma.menu.update({
     where: { id },
     data: { available: !menu.available },
+    select: { id: true },
   });
   refresh();
 }
@@ -64,7 +73,7 @@ export async function toggleAvailable(id: number): Promise<void> {
 export async function deleteMenu(id: number): Promise<void> {
   await requireAdmin();
   // Riwayat transaksi tetap aman: nama & harga sudah disalin ke TransactionItem
-  await prisma.menu.delete({ where: { id } });
+  await prisma.menu.delete({ where: { id }, select: { id: true } });
   refresh();
 }
 

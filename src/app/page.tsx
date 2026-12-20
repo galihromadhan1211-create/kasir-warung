@@ -10,7 +10,17 @@ async function KasirLoader() {
 
   const [categories, menus] = await Promise.all([
     prisma.category.findMany({ orderBy: { id: "asc" } }),
-    prisma.menu.findMany({ orderBy: { name: "asc" } }),
+    prisma.menu.findMany({
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        categoryId: true,
+        name: true,
+        price: true,
+        available: true,
+        imageUpdatedAt: true,
+      },
+    }),
   ]);
 
   return (
@@ -23,6 +33,7 @@ async function KasirLoader() {
         name: m.name,
         price: m.price,
         available: m.available,
+        imageV: m.imageUpdatedAt ? m.imageUpdatedAt.getTime() : null,
       }))}
     />
   );

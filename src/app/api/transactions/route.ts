@@ -37,7 +37,10 @@ export async function POST(req: Request) {
 
   // Ambil harga dari database, jangan percaya harga dari browser
   const ids = input.map((i) => Number(i.menuId));
-  const menus = await prisma.menu.findMany({ where: { id: { in: ids } } });
+  const menus = await prisma.menu.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true, price: true, available: true },
+  });
   const menuMap = new Map(menus.map((m) => [m.id, m]));
 
   const lines: {

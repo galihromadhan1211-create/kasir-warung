@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import NavLinks from "@/app/components/NavLinks";
 import { useCart } from "@/store/cart";
 import { rupiah } from "@/lib/format";
-import  NavLinks  from "@/app/components/NavLinks";
 
 type Category = { id: number; name: string };
 type Menu = {
@@ -12,6 +13,7 @@ type Menu = {
   name: string;
   price: number;
   available: boolean;
+  imageV: number | null;
 };
 type Result = { code: string; total: number; change: number; method: string };
 type Method = "CASH" | "QRIS" | "TRANSFER";
@@ -107,10 +109,10 @@ export default function Kasir({
       {/* Header */}
       <header className="sticky top-0 z-10 bg-white shadow-sm">
         <div className="px-4 pt-3">
-         <div className="flex items-center justify-between">
-           <h1 className="text-lg font-bold">Kasir Warung</h1>
-          <NavLinks role={role} />
-         </div>
+          <div className="flex items-center justify-between">
+            <h1 className="text-lg font-bold">Kasir Warung</h1>
+            <NavLinks role={role} />
+          </div>
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -148,8 +150,17 @@ export default function Kasir({
                   {q}
                 </span>
               )}
-              <div className="mb-2 flex h-20 items-center justify-center rounded-lg bg-neutral-100 text-3xl">
-                🍽️
+              <div className="mb-2 flex h-28 items-center justify-center overflow-hidden rounded-lg bg-neutral-100 text-3xl">
+                {m.imageV ? (
+                  <img
+                    src={`/api/menu-image/${m.id}?v=${m.imageV}`}
+                    alt={m.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  "🍽️"
+                )}
               </div>
               <div className="font-medium leading-tight">{m.name}</div>
               <div className="mt-1 text-sm text-neutral-600">
@@ -317,9 +328,15 @@ export default function Kasir({
               <Row label="Kembalian" value={rupiah(result.change)} bold />
             )}
           </div>
+          <Link
+            href={`/struk/${result.code}`}
+            className="mt-8 w-full max-w-xs rounded-xl border border-orange-500 py-4 text-center text-lg font-bold text-orange-600"
+          >
+            Lihat struk
+          </Link>
           <button
             onClick={newTransaction}
-            className="mt-8 w-full max-w-xs rounded-xl bg-orange-500 py-4 text-lg font-bold text-white"
+            className="mt-3 w-full max-w-xs rounded-xl bg-orange-500 py-4 text-lg font-bold text-white"
           >
             Transaksi baru
           </button>

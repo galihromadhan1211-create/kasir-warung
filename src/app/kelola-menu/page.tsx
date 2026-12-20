@@ -13,7 +13,15 @@ async function Loader() {
     prisma.category.findMany({ orderBy: { id: "asc" } }),
     prisma.menu.findMany({
       orderBy: [{ categoryId: "asc" }, { name: "asc" }],
-      include: { category: true },
+      select: {
+        id: true,
+        name: true,
+        price: true,
+        available: true,
+        categoryId: true,
+        imageUpdatedAt: true,
+        category: { select: { name: true } },
+      },
     }),
   ]);
 
@@ -27,6 +35,7 @@ async function Loader() {
         available: m.available,
         categoryId: m.categoryId,
         categoryName: m.category.name,
+        imageV: m.imageUpdatedAt ? m.imageUpdatedAt.getTime() : null,
       }))}
     />
   );

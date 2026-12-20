@@ -4,8 +4,8 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  url       = env("DATABASE_URL") // alamat "pooled" dari Neon
+  directUrl = env("DIRECT_URL") // alamat "direct" dari Neon (untuk migrasi)
 }
 
 model User {
@@ -25,15 +25,17 @@ model Category {
 }
 
 model Menu {
-  id         Int               @id @default(autoincrement())
-  categoryId Int
-  name       String
-  price      Int // dalam rupiah, tanpa desimal
-  image      String?
-  available  Boolean           @default(true) // false = habis
-  createdAt  DateTime          @default(now())
-  category   Category          @relation(fields: [categoryId], references: [id])
-  items      TransactionItem[]
+  id             Int               @id @default(autoincrement())
+  categoryId     Int
+  name           String
+  price          Int // dalam rupiah, tanpa desimal
+  image          String? // tidak dipakai lagi (dibiarkan agar cocok dengan riwayat migrasi)
+  available      Boolean           @default(true) // false = habis
+  createdAt      DateTime          @default(now())
+  imageData      Bytes? // foto menu (JPEG, sudah dikecilkan)
+  imageUpdatedAt DateTime? // null = belum ada foto
+  category       Category          @relation(fields: [categoryId], references: [id])
+  items          TransactionItem[]
 }
 
 model Transaction {

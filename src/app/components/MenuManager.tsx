@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { rupiah } from "@/lib/format";
 import {
   saveMenu,
@@ -17,7 +18,56 @@ type MenuRow = {
   available: boolean;
   categoryId: number;
   categoryName: string;
+  imageV: number | null;
 };
+
+const imgUrl = (id: number, v: number) => `/api/menu-image/${id}?v=${v}`;
+
+// Kecilkan foto di browser (maks. 640 px, JPEG) supaya ringan
+async function compressImage(file: File): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
+  const w = Math.max(1, Math.round(bitmap.width * scale));
+  const h = Math.max(1, Math.round(bitmap.height * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Browser tidak mendukung pemrosesan foto");
+  ctx.fillStyle = "#ffffff"; // PNG transparan jadi latar putih
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close();
+
+  const toBlob = (q: number) =>
+    new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("Gagal memproses foto"))),
+        "image/jpeg",
+        q
+      )
+    );
+
+  let blob = await toBlob(0.8);
+  for (const q of [0.65, 0.5]) {
+    if (blob.size <= 300 * 1024) break;
+    blob = await toBlob(q);
+  }
+  return blob;
+}
+
+async function uploadImage(menuId: number, blob: Blob) {
+  const res = await fetch(`/api/menu-image/${menuId}`, {
+    method: "POST",
+    headers: { "Content-Type": "image/jpeg" },
+    body: blob,
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? "Foto gagal diunggah");
+  }
+}
 
 export default function MenuManager({
   categories,
@@ -26,6 +76,7 @@ export default function MenuManager({
   categories: Category[];
   menus: MenuRow[];
 }) {
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
 
   const [sheet, setSheet] = useState(false);
@@ -35,14 +86,30 @@ export default function MenuManager({
   const [categoryId, setCategoryId] = useState<number>(categories[0]?.id ?? 0);
   const [error, setError] = useState("");
 
+  // Foto
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+
   const [newCat, setNewCat] = useState("");
   const [catError, setCatError] = useState("");
+
+  function resetPreview(next: string | null) {
+    setPreview((prev) => {
+      if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return next;
+    });
+  }
 
   function openNew() {
     setEditId(null);
     setName("");
     setPrice("");
     setCategoryId(categories[0]?.id ?? 0);
+    setPhoto(null);
+    resetPreview(null);
+    setRemovePhoto(false);
     setError("");
     setSheet(true);
   }
@@ -52,8 +119,35 @@ export default function MenuManager({
     setName(m.name);
     setPrice(String(m.price));
     setCategoryId(m.categoryId);
+    setPhoto(null);
+    resetPreview(m.imageV ? imgUrl(m.id, m.imageV) : null);
+    setRemovePhoto(false);
     setError("");
     setSheet(true);
+  }
+
+  async function onPickFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // supaya foto yang sama bisa dipilih ulang
+    if (!file) return;
+    setError("");
+    setPhotoBusy(true);
+    try {
+      const blob = await compressImage(file);
+      setPhoto(blob);
+      setRemovePhoto(false);
+      resetPreview(URL.createObjectURL(blob));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal memproses foto");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  function clearPhoto() {
+    setPhoto(null);
+    resetPreview(null);
+    setRemovePhoto(true);
   }
 
   function submit() {
@@ -65,8 +159,26 @@ export default function MenuManager({
         price: Number(price),
         categoryId,
       });
-      if (r.error) setError(r.error);
-      else setSheet(false);
+      if (r.error || !r.id) {
+        setError(r.error ?? "Gagal menyimpan menu");
+        return;
+      }
+      try {
+        if (photo) {
+          await uploadImage(r.id, photo);
+        } else if (removePhoto && editId !== null) {
+          await fetch(`/api/menu-image/${r.id}`, { method: "DELETE" });
+        }
+      } catch (err) {
+        setError(
+          (err instanceof Error ? err.message : "Foto gagal diunggah") +
+            " (data menu sudah tersimpan)"
+        );
+        router.refresh();
+        return;
+      }
+      setSheet(false);
+      router.refresh();
     });
   }
 
@@ -85,6 +197,9 @@ export default function MenuManager({
       else setNewCat("");
     });
   }
+
+  const input =
+    "mb-3 mt-1 w-full rounded-lg border border-neutral-300 px-3 py-3 text-base";
 
   return (
     <div className={pending ? "opacity-70" : ""}>
@@ -111,23 +226,43 @@ export default function MenuManager({
       <ul className="space-y-3 p-4 pb-28">
         {menus.map((m) => (
           <li key={m.id} className="rounded-xl bg-white p-3 shadow-sm">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-semibold">{m.name}</div>
-                <div className="text-sm text-neutral-500">
-                  {m.categoryName} · {rupiah(m.price)}
+            <div className="flex items-start gap-3">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-neutral-100 text-2xl">
+                {m.imageV ? (
+                  <img
+                    src={imgUrl(m.id, m.imageV)}
+                    alt={m.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  "🍽️"
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">{m.name}</div>
+                    <div className="text-sm text-neutral-500">
+                      {m.categoryName} · {rupiah(m.price)}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() =>
+                      startTransition(async () => {
+                        await toggleAvailable(m.id);
+                      })
+                    }
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                      m.available
+                        ? "bg-green-100 text-green-700"
+                        : "bg-red-100 text-red-700"
+                    }`}
+                  >
+                    {m.available ? "Tersedia" : "Habis"}
+                  </button>
                 </div>
               </div>
-              <button
-                onClick={() => startTransition(async () => { await toggleAvailable(m.id); })}
-                className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
-                  m.available
-                    ? "bg-green-100 text-green-700"
-                    : "bg-red-100 text-red-700"
-                }`}
-              >
-                {m.available ? "Tersedia" : "Habis"}
-              </button>
             </div>
             <div className="mt-3 flex gap-2">
               <button
@@ -176,11 +311,44 @@ export default function MenuManager({
               </button>
             </div>
 
+            {/* Foto */}
+            <label className="text-sm font-medium">Foto menu (opsional)</label>
+            <div className="mb-3 mt-1 flex items-center gap-3">
+              <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-neutral-100 text-3xl">
+                {preview ? (
+                  <img src={preview} alt="Pratinjau" className="h-full w-full object-cover" />
+                ) : (
+                  "🍽️"
+                )}
+              </div>
+              <div className="flex flex-col gap-2">
+                <label className="cursor-pointer rounded-lg border border-neutral-300 px-4 py-2 text-center text-sm font-medium active:bg-neutral-100">
+                  {photoBusy ? "Memproses..." : preview ? "Ganti foto" : "Pilih foto"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={onPickFile}
+                    disabled={photoBusy}
+                    className="hidden"
+                  />
+                </label>
+                {preview && (
+                  <button
+                    type="button"
+                    onClick={clearPhoto}
+                    className="rounded-lg px-4 py-1 text-sm font-medium text-red-600"
+                  >
+                    Hapus foto
+                  </button>
+                )}
+              </div>
+            </div>
+
             <label className="text-sm font-medium">Nama menu</label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mb-3 mt-1 w-full rounded-lg border border-neutral-300 px-3 py-3 text-base"
+              className={input}
             />
 
             <label className="text-sm font-medium">Harga (Rp)</label>
@@ -188,7 +356,7 @@ export default function MenuManager({
               inputMode="numeric"
               value={price}
               onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))}
-              className="mb-3 mt-1 w-full rounded-lg border border-neutral-300 px-3 py-3 text-base"
+              className={input}
             />
 
             <label className="text-sm font-medium">Kategori</label>
@@ -200,7 +368,7 @@ export default function MenuManager({
               <select
                 value={categoryId}
                 onChange={(e) => setCategoryId(Number(e.target.value))}
-                className="mb-3 mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-3 text-base"
+                className={`${input} bg-white`}
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -214,7 +382,7 @@ export default function MenuManager({
 
             <button
               onClick={submit}
-              disabled={pending || categories.length === 0}
+              disabled={pending || photoBusy || categories.length === 0}
               className="w-full rounded-xl bg-orange-500 py-4 text-lg font-bold text-white disabled:bg-neutral-300"
             >
               {pending ? "Menyimpan..." : "Simpan"}
