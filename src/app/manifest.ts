@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Kasir Warung",
-    short_name: "Kasir",
+    name: "Dimsum Nagih",
+    short_name: "Dimsum Nagih",
     description: "Aplikasi kasir untuk warung makanan",
     start_url: "/",
     scope: "/",
