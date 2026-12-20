@@ -3,12 +3,12 @@ import "./globals.css";
 import RegisterSW from "@/app/components/RegisterSW";
 
 export const metadata: Metadata = {
-  title: "Kasir Warung",
+  title: "Dimsum Nagih",
   description: "Aplikasi kasir untuk warung makanan",
-  applicationName: "Kasir Warung",
+  applicationName: "Dimsum Nagih",
   appleWebApp: {
     capable: true,
-    title: "Kasir Warung",
+    title: "Dimsum Nagih",
     statusBarStyle: "default",
   },
   icons: {
