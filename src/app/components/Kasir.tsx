@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import NavLinks from "@/app/components/NavLinks";
+import SlideToConfirm from "@/app/components/SlideToConfirm";
 import { useCart } from "@/store/cart";
 import { rupiah } from "@/lib/format";
 
@@ -61,8 +62,8 @@ export default function Kasir({
   const total = items.reduce((s, i) => s + i.price * i.qty, 0);
   const count = items.reduce((s, i) => s + i.qty, 0);
   const change = method === "CASH" ? paid - total : 0;
-  const canPay =
-    items.length > 0 && (method !== "CASH" || paid >= total) && !loading;
+  const payBlocked =
+    items.length === 0 || (method === "CASH" && paid < total);
 
   const qtyOf = (id: number) => items.find((i) => i.menuId === id)?.qty ?? 0;
 
@@ -110,7 +111,7 @@ export default function Kasir({
       <header className="sticky top-0 z-10 bg-white shadow-sm">
         <div className="px-4 pt-3">
           <div className="flex items-center justify-between">
-            <h1 className="text-lg font-bold">Dimsum Nagih</h1>
+            <h1 className="text-lg font-bold">Kasir Warung</h1>
             <NavLinks role={role} />
           </div>
           <input
@@ -302,13 +303,20 @@ export default function Kasir({
 
                 {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
 
-                <button
-                  onClick={pay}
-                  disabled={!canPay}
-                  className="mt-4 w-full rounded-xl bg-orange-500 py-4 text-lg font-bold text-white disabled:bg-neutral-300"
-                >
-                  {loading ? "Menyimpan..." : `Bayar ${rupiah(total)}`}
-                </button>
+                <div className="mt-4">
+                  <SlideToConfirm
+                    label={
+                      payBlocked
+                        ? paid === 0
+                          ? "Isi uang diterima dulu"
+                          : "Uang diterima kurang"
+                        : `Geser untuk bayar ${rupiah(total)}`
+                    }
+                    disabled={payBlocked}
+                    loading={loading}
+                    onConfirm={pay}
+                  />
+                </div>
               </>
             )}
           </div>
