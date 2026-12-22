@@ -116,8 +116,8 @@ export default function UserManager({ users }: { users: UserRow[] }) {
       </ul>
 
       {mode && (
-        <div className="fixed inset-0 z-30 flex items-end bg-black/50">
-          <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-4">
+        <div className="fixed inset-0 z-30 flex items-end bg-black/50 lg:items-center lg:justify-center">
+          <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-4 lg:max-w-lg lg:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-bold">
                 {mode.type === "add"

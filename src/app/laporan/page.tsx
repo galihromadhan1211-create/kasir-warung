@@ -5,6 +5,15 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { rupiah } from "@/lib/format";
 import { METHOD_LABEL } from "@/lib/config";
+import {
+  addDays,
+  dateStr,
+  fmtDate,
+  monthStart,
+  todayStart,
+  wallDay,
+  wallHour,
+} from "@/lib/time";
 
 type SearchParams = Promise<{ periode?: string }>;
 type Periode = "hari" | "minggu" | "bulan";
@@ -16,16 +25,6 @@ const TABS: { key: Periode; label: string }[] = [
   { key: "bulan", label: "Bulan ini" },
 ];
 
-function addDays(d: Date, n: number): Date {
-  const x = new Date(d);
-  x.setDate(x.getDate() + n);
-  return x;
-}
-
-function dayKey(d: Date): string {
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
-
 async function Report({ searchParams }: { searchParams: SearchParams }) {
   const session = await getSession();
   if (!session || session.role !== "ADMIN") redirect("/");
@@ -35,8 +34,7 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
     sp.periode === "minggu" || sp.periode === "bulan" ? sp.periode : "hari";
 
   // Rentang waktu
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const today = todayStart();
   let start: Date;
   let end: Date;
   let title: string;
@@ -49,9 +47,9 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
     end = addDays(today, 1);
     title = "7 hari terakhir";
   } else {
-    start = new Date(today.getFullYear(), today.getMonth(), 1);
-    end = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-    title = start.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+    start = monthStart(0);
+    end = monthStart(1);
+    title = fmtDate(start, { month: "long", year: "numeric" });
   }
 
   const trxs = await prisma.transaction.findMany({
@@ -105,7 +103,7 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
   const series: Point[] = [];
   if (periode === "hari") {
     const perHour: number[] = new Array(24).fill(0);
-    for (const t of trxs) perHour[t.createdAt.getHours()] += t.total;
+    for (const t of trxs) perHour[wallHour(t.createdAt)] += t.total;
     const used = perHour.map((v, h) => (v > 0 ? h : -1)).filter((h) => h >= 0);
     if (used.length > 0) {
       for (let h = Math.min(...used); h <= Math.max(...used); h++) {
@@ -115,7 +113,7 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
   } else {
     const perDay = new Map<string, number>();
     for (const t of trxs) {
-      const k = dayKey(t.createdAt);
+      const k = dateStr(t.createdAt);
       perDay.set(k, (perDay.get(k) ?? 0) + t.total);
     }
     const last = addDays(today, 1);
@@ -123,17 +121,17 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
       series.push({
         label:
           periode === "minggu"
-            ? d.toLocaleDateString("id-ID", { weekday: "short" })
-            : String(d.getDate()),
-        value: perDay.get(dayKey(d)) ?? 0,
+            ? fmtDate(d, { weekday: "short" })
+            : String(wallDay(d)),
+        value: perDay.get(dateStr(d)) ?? 0,
       });
     }
   }
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="mx-auto w-full max-w-5xl space-y-4 p-4">
       {/* Pilihan periode */}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2 lg:max-w-md">
         {TABS.map((t) => (
           <Link
             key={t.key}
@@ -152,20 +150,18 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
       <p className="text-sm text-neutral-500">Periode: {title}</p>
 
       {/* Kartu ringkasan */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Card label="Omzet" value={rupiah(omzet)} big />
         <Card label="Transaksi" value={String(count)} />
         <Card label="Rata-rata / transaksi" value={rupiah(avg)} />
         <Card label="Item terjual" value={String(itemsSold)} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
         <Card label="Pengeluaran" value={rupiah(pengeluaran)} />
         <Card label="Laba (omzet - pengeluaran)" value={rupiah(laba)} big />
       </div>
 
+      <div className="grid gap-4 lg:grid-cols-2">
       {/* Grafik */}
-      <section className="rounded-xl bg-white p-4 shadow-sm">
+      <section className="rounded-xl bg-white p-4 shadow-sm lg:col-span-2">
         <h2 className="mb-3 font-bold">
           {periode === "hari" ? "Omzet per jam" : "Omzet per hari"}
         </h2>
@@ -224,6 +220,7 @@ async function Report({ searchParams }: { searchParams: SearchParams }) {
           </ul>
         )}
       </section>
+      </div>
     </div>
   );
 }
@@ -289,7 +286,8 @@ export default function LaporanPage({
 }) {
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900">
-      <header className="sticky top-0 z-10 flex items-center gap-3 bg-white px-4 py-3 shadow-sm">
+      <header className="sticky top-0 z-10 bg-white shadow-sm">
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3">
         <Link
           href="/"
           className="rounded-lg bg-neutral-100 px-3 py-1 text-sm font-medium"
@@ -297,6 +295,7 @@ export default function LaporanPage({
           ← Kasir
         </Link>
         <h1 className="text-lg font-bold">Laporan Penjualan</h1>
+      </div>
       </header>
       <Suspense
         fallback={<p className="p-10 text-center text-neutral-500">Memuat...</p>}

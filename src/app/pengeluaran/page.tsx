@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { rupiah } from "@/lib/format";
 import ExpenseManager from "@/app/components/ExpenseManager";
+import { addDays, dateStr, fmtDate, monthStart, todayStart } from "@/lib/time";
 
 type SearchParams = Promise<{ periode?: string }>;
 type Periode = "hari" | "minggu" | "bulan";
@@ -15,22 +16,6 @@ const TABS: { key: Periode; label: string }[] = [
   { key: "bulan", label: "Bulan ini" },
 ];
 
-function addDays(d: Date, n: number): Date {
-  const x = new Date(d);
-  x.setDate(x.getDate() + n);
-  return x;
-}
-
-function toDateStr(d: Date): string {
-  return (
-    String(d.getFullYear()) +
-    "-" +
-    String(d.getMonth() + 1).padStart(2, "0") +
-    "-" +
-    String(d.getDate()).padStart(2, "0")
-  );
-}
-
 async function Content({ searchParams }: { searchParams: SearchParams }) {
   const session = await getSession();
   if (!session || session.role !== "ADMIN") redirect("/");
@@ -39,8 +24,7 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
   const periode: Periode =
     sp.periode === "hari" || sp.periode === "minggu" ? sp.periode : "bulan";
 
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const today = todayStart();
   let start: Date;
   let end: Date;
   let title: string;
@@ -53,9 +37,9 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
     end = addDays(today, 1);
     title = "7 hari terakhir";
   } else {
-    start = new Date(today.getFullYear(), today.getMonth(), 1);
-    end = new Date(today.getFullYear(), today.getMonth() + 1, 1);
-    title = start.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+    start = monthStart(0);
+    end = monthStart(1);
+    title = fmtDate(start, { month: "long", year: "numeric" });
   }
 
   const expenses = await prisma.expense.findMany({
@@ -72,8 +56,8 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
   const breakdown = [...byCategory.entries()].sort((a, b) => b[1] - a[1]);
 
   return (
-    <div className="p-4">
-      <div className="grid grid-cols-3 gap-2">
+    <div className="mx-auto w-full max-w-5xl p-4">
+      <div className="grid grid-cols-3 gap-2 lg:max-w-md">
         {TABS.map((t) => (
           <Link
             key={t.key}
@@ -107,13 +91,13 @@ async function Content({ searchParams }: { searchParams: SearchParams }) {
       </div>
 
       <ExpenseManager
-        today={toDateStr(today)}
+        today={dateStr(today)}
         expenses={expenses.map((e) => ({
           id: e.id,
           title: e.title,
           category: e.category,
           amount: e.amount,
-          dateLabel: e.date.toLocaleDateString("id-ID", {
+          dateLabel: fmtDate(e.date, {
             day: "numeric",
             month: "short",
             year: "numeric",
@@ -131,7 +115,8 @@ export default function PengeluaranPage({
 }) {
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900">
-      <header className="sticky top-0 z-10 flex items-center gap-3 bg-white px-4 py-3 shadow-sm">
+      <header className="sticky top-0 z-10 bg-white shadow-sm">
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3">
         <Link
           href="/"
           className="rounded-lg bg-neutral-100 px-3 py-1 text-sm font-medium"
@@ -139,6 +124,7 @@ export default function PengeluaranPage({
           ← Kasir
         </Link>
         <h1 className="text-lg font-bold">Pengeluaran</h1>
+      </div>
       </header>
       <Suspense
         fallback={<p className="p-10 text-center text-neutral-500">Memuat...</p>}

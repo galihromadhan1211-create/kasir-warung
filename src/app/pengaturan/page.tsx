@@ -16,7 +16,7 @@ async function Loader() {
       : [];
 
   return (
-    <div className="space-y-6 p-4">
+    <div className="mx-auto grid w-full max-w-5xl gap-6 p-4 lg:grid-cols-2 lg:items-start">
       <section className="rounded-xl bg-white p-4 shadow-sm">
         <h2 className="text-lg font-bold">Ganti password</h2>
         <p className="mb-3 text-sm text-neutral-500">
@@ -46,7 +46,8 @@ async function Loader() {
 export default function PengaturanPage() {
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900">
-      <header className="sticky top-0 z-10 flex items-center gap-3 bg-white px-4 py-3 shadow-sm">
+      <header className="sticky top-0 z-10 bg-white shadow-sm">
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3">
         <Link
           href="/"
           className="rounded-lg bg-neutral-100 px-3 py-1 text-sm font-medium"
@@ -54,6 +55,7 @@ export default function PengaturanPage() {
           ← Kasir
         </Link>
         <h1 className="text-lg font-bold">Pengaturan Akun</h1>
+      </div>
       </header>
       <Suspense
         fallback={<p className="p-10 text-center text-neutral-500">Memuat...</p>}

@@ -44,11 +44,13 @@ async function Loader() {
 export default function KelolaMenuPage() {
   return (
     <div className="min-h-screen bg-neutral-50 text-neutral-900">
-      <header className="sticky top-0 z-10 flex items-center gap-3 bg-white px-4 py-3 shadow-sm">
+      <header className="sticky top-0 z-10 bg-white shadow-sm">
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3">
         <Link href="/" className="rounded-lg bg-neutral-100 px-3 py-1 text-sm font-medium">
           ← Kasir
         </Link>
         <h1 className="text-lg font-bold">Kelola Menu</h1>
+      </div>
       </header>
       <Suspense
         fallback={<p className="p-10 text-center text-neutral-500">Memuat...</p>}

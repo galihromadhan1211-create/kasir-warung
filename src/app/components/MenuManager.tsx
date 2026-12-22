@@ -202,9 +202,9 @@ export default function MenuManager({
     "mb-3 mt-1 w-full rounded-lg border border-neutral-300 px-3 py-3 text-base";
 
   return (
-    <div className={pending ? "opacity-70" : ""}>
+    <div className={`mx-auto w-full max-w-5xl ${pending ? "opacity-70" : ""}`}>
       {/* Tambah kategori */}
-      <div className="p-4 pb-0">
+      <div className="p-4 pb-0 lg:max-w-md">
         <div className="flex gap-2">
           <input
             value={newCat}
@@ -223,7 +223,7 @@ export default function MenuManager({
       </div>
 
       {/* Daftar menu */}
-      <ul className="space-y-3 p-4 pb-28">
+      <ul className="grid gap-3 p-4 pb-28 lg:grid-cols-2 xl:grid-cols-3">
         {menus.map((m) => (
           <li key={m.id} className="rounded-xl bg-white p-3 shadow-sm">
             <div className="flex items-start gap-3">
@@ -281,15 +281,15 @@ export default function MenuManager({
           </li>
         ))}
         {menus.length === 0 && (
-          <p className="py-10 text-center text-neutral-500">Belum ada menu</p>
+          <p className="py-10 text-center text-neutral-500 lg:col-span-2 xl:col-span-3">Belum ada menu</p>
         )}
       </ul>
 
       {/* Tombol tambah menu */}
-      <div className="fixed inset-x-0 bottom-0 z-20 p-4">
+      <div className="fixed inset-x-0 bottom-0 z-20 p-4 lg:flex lg:justify-center">
         <button
           onClick={openNew}
-          className="w-full rounded-xl bg-orange-500 py-4 text-lg font-bold text-white shadow-lg active:scale-95"
+          className="w-full rounded-xl bg-orange-500 py-4 text-lg font-bold text-white shadow-lg active:scale-95 lg:max-w-md"
         >
           + Tambah menu
         </button>
@@ -297,8 +297,8 @@ export default function MenuManager({
 
       {/* Form tambah / ubah */}
       {sheet && (
-        <div className="fixed inset-0 z-30 flex items-end bg-black/50">
-          <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-4">
+        <div className="fixed inset-0 z-30 flex items-end bg-black/50 lg:items-center lg:justify-center">
+          <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-4 lg:max-w-lg lg:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-bold">
                 {editId ? "Ubah menu" : "Tambah menu"}

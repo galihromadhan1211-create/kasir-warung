@@ -63,7 +63,7 @@ export default function ExpenseManager({
 
   return (
     <div className={pending ? "opacity-70" : ""}>
-      <ul className="space-y-3 pb-28">
+      <ul className="grid gap-3 pb-28 lg:grid-cols-2 xl:grid-cols-3">
         {expenses.map((e) => (
           <li key={e.id} className="rounded-xl bg-white p-3 shadow-sm">
             <div className="flex items-start justify-between gap-2">
@@ -84,24 +84,24 @@ export default function ExpenseManager({
           </li>
         ))}
         {expenses.length === 0 && (
-          <p className="py-10 text-center text-neutral-500">
+          <p className="py-10 text-center text-neutral-500 lg:col-span-2 xl:col-span-3">
             Belum ada pengeluaran pada periode ini
           </p>
         )}
       </ul>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 p-4">
+      <div className="fixed inset-x-0 bottom-0 z-20 p-4 lg:flex lg:justify-center">
         <button
           onClick={openForm}
-          className="w-full rounded-xl bg-orange-500 py-4 text-lg font-bold text-white shadow-lg active:scale-95"
+          className="w-full rounded-xl bg-orange-500 py-4 text-lg font-bold text-white shadow-lg active:scale-95 lg:max-w-md"
         >
           + Catat pengeluaran
         </button>
       </div>
 
       {open && (
-        <div className="fixed inset-0 z-30 flex items-end bg-black/50">
-          <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-4">
+        <div className="fixed inset-0 z-30 flex items-end bg-black/50 lg:items-center lg:justify-center">
+          <div className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-4 lg:max-w-lg lg:rounded-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-bold">Catat pengeluaran</h2>
               <button
