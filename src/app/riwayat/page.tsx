@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import PageShell from "@/app/components/PageShell";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { rupiah } from "@/lib/format";
@@ -41,11 +42,11 @@ async function RiwayatList({ searchParams }: { searchParams: SearchParams }) {
       </form>
 
       <div className="mx-4 grid grid-cols-2 gap-3 lg:max-w-md">
-        <div className="rounded-xl bg-white p-3 shadow-sm">
+        <div className="rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm">
           <div className="text-xs text-neutral-500">Transaksi</div>
           <div className="text-xl font-bold">{trxs.length}</div>
         </div>
-        <div className="rounded-xl bg-white p-3 shadow-sm">
+        <div className="rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm">
           <div className="text-xs text-neutral-500">Omzet</div>
           <div className="text-xl font-bold">{rupiah(omzet)}</div>
         </div>
@@ -58,7 +59,7 @@ async function RiwayatList({ searchParams }: { searchParams: SearchParams }) {
             <li key={t.id}>
               <Link
                 href={`/struk/${t.code}`}
-                className="block rounded-xl bg-white p-3 shadow-sm active:scale-95"
+                className="block rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm active:scale-95"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-semibold">{t.code}</span>
@@ -91,21 +92,10 @@ export default function RiwayatPage({
   searchParams: SearchParams;
 }) {
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900">
-      <header className="sticky top-0 z-10 bg-white shadow-sm">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3">
-        <Link href="/" className="rounded-lg bg-neutral-100 px-3 py-1 text-sm font-medium">
-          ← Kasir
-        </Link>
-        <h1 className="text-lg font-bold">Riwayat Transaksi</h1>
-      </div>
-      </header>
-
-      <Suspense
-        fallback={<p className="p-10 text-center text-neutral-500">Memuat...</p>}
-      >
+    <PageShell title="Riwayat" subtitle="Daftar transaksi per tanggal">
+      <Suspense fallback={<p className="p-10 text-center text-neutral-500">Memuat...</p>}>
         <RiwayatList searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageShell>
   );
 }

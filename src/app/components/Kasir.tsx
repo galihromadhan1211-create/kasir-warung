@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import NavLinks from "@/app/components/NavLinks";
+import AppNav from "@/app/components/AppNav";
 import SlideToConfirm from "@/app/components/SlideToConfirm";
 import { useCart } from "@/store/cart";
 import { rupiah } from "@/lib/format";
@@ -229,15 +229,19 @@ export default function Kasir({
     );
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900 lg:flex lg:items-start">
+    <div className="min-h-screen bg-neutral-50 text-neutral-900 lg:flex lg:items-start lg:pl-20">
+      <AppNav role={role} />
+
       {/* Kolom kiri: menu */}
       <div className="min-w-0 flex-1">
         {/* Header */}
-        <header className="sticky top-0 z-10 bg-white shadow-sm">
+        <header className="sticky top-0 z-10 bg-white/90 shadow-sm backdrop-blur">
           <div className="px-4 pt-3">
             <div className="flex items-center justify-between">
-              <h1 className="text-lg font-bold">Kasir Warung</h1>
-              <NavLinks role={role} />
+              <h1 className="text-lg font-extrabold tracking-tight">Dimsum Nagih</h1>
+              <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-600">
+                {role === "ADMIN" ? "Admin" : "Kasir"}
+              </span>
             </div>
             <input
               value={query}
@@ -259,7 +263,7 @@ export default function Kasir({
         </header>
 
         {/* Grid menu */}
-        <main className="grid grid-cols-2 gap-3 p-4 pb-28 lg:grid-cols-3 lg:pb-6 xl:grid-cols-4 2xl:grid-cols-5">
+        <main className="grid grid-cols-2 gap-3 p-4 pb-52 lg:grid-cols-3 lg:pb-6 xl:grid-cols-4 2xl:grid-cols-5">
           {filtered.map((m) => {
             const q = qtyOf(m.id);
             return (
@@ -267,7 +271,7 @@ export default function Kasir({
                 key={m.id}
                 disabled={!m.available}
                 onClick={() => add(m)}
-                className={`relative rounded-xl border bg-white p-3 text-left shadow-sm active:scale-95 lg:hover:shadow-md ${
+                className={`relative rounded-2xl border bg-white p-3 text-left shadow-sm active:scale-95 lg:hover:shadow-md ${
                   m.available ? "border-neutral-200" : "opacity-50"
                 }`}
               >
@@ -319,7 +323,7 @@ export default function Kasir({
 
       {/* Tombol keranjang melayang (HP dan tablet) */}
       {count > 0 && !open && (
-        <div className="fixed inset-x-0 bottom-0 z-20 p-4 lg:hidden">
+        <div className="fixed inset-x-0 bottom-[88px] z-20 px-3 lg:hidden">
           <button
             onClick={() => setOpen(true)}
             className="flex w-full items-center justify-between rounded-xl bg-orange-500 px-4 py-4 text-white shadow-lg active:scale-95"

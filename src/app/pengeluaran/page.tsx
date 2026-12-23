@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import PageShell from "@/app/components/PageShell";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -114,23 +115,10 @@ export default function PengeluaranPage({
   searchParams: SearchParams;
 }) {
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-900">
-      <header className="sticky top-0 z-10 bg-white shadow-sm">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3">
-        <Link
-          href="/"
-          className="rounded-lg bg-neutral-100 px-3 py-1 text-sm font-medium"
-        >
-          ← Kasir
-        </Link>
-        <h1 className="text-lg font-bold">Pengeluaran</h1>
-      </div>
-      </header>
-      <Suspense
-        fallback={<p className="p-10 text-center text-neutral-500">Memuat...</p>}
-      >
+    <PageShell title="Pengeluaran" subtitle="Catat belanja bahan dan biaya warung">
+      <Suspense fallback={<p className="p-10 text-center text-neutral-500">Memuat...</p>}>
         <Content searchParams={searchParams} />
       </Suspense>
-    </div>
+    </PageShell>
   );
 }

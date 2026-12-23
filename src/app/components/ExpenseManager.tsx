@@ -63,9 +63,9 @@ export default function ExpenseManager({
 
   return (
     <div className={pending ? "opacity-70" : ""}>
-      <ul className="grid gap-3 pb-28 lg:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-3 pb-20 lg:grid-cols-2 lg:pb-28 xl:grid-cols-3">
         {expenses.map((e) => (
-          <li key={e.id} className="rounded-xl bg-white p-3 shadow-sm">
+          <li key={e.id} className="rounded-2xl border border-neutral-100 bg-white p-4 shadow-sm">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="font-semibold">{e.title}</div>
@@ -90,7 +90,7 @@ export default function ExpenseManager({
         )}
       </ul>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 p-4 lg:flex lg:justify-center">
+      <div className="fixed inset-x-0 bottom-[84px] z-20 p-4 lg:bottom-0 lg:left-20 lg:flex lg:justify-center">
         <button
           onClick={openForm}
           className="w-full rounded-xl bg-orange-500 py-4 text-lg font-bold text-white shadow-lg active:scale-95 lg:max-w-md"
